@@ -1,4 +1,6 @@
 import type { MetadataRoute } from "next";
+
+export const dynamic = "force-static";
 import { articles } from "@/lib/content/articles";
 import { projects } from "@/lib/content/projects";
 import { services } from "@/lib/content/services";

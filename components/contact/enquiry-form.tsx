@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { Check, LoaderCircle } from "lucide-react";
+import { Check } from "lucide-react";
 import Link from "next/link";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import {
@@ -10,7 +10,6 @@ import {
   featureOptions,
   projectTypes,
   timescales,
-  type EnquiryInput,
 } from "@/lib/validation/enquiry";
 import { cn } from "@/lib/utils";
 import { siteConfig } from "@/lib/site";
@@ -72,9 +71,7 @@ export function EnquiryForm() {
   const [step, setStep] = useState(0);
   const [form, setForm] = useState<FormState>(initialState);
   const [errors, setErrors] = useState<Errors>({});
-  const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
-  const [reference, setReference] = useState<string>();
   const [submitError, setSubmitError] = useState("");
   const headingRef = useRef<HTMLHeadingElement>(null);
 
@@ -138,28 +135,22 @@ export function EnquiryForm() {
       return;
     }
 
-    setSubmitting(true);
     setSubmitError("");
-    try {
-      const response = await fetch("/api/enquiries", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(parsed.data satisfies EnquiryInput),
-      });
-      if (!response.ok) {
-        setSubmitError(response.status === 429
-          ? "Too many enquiries were submitted. Please wait a few minutes before trying again."
-          : "Online enquiries are unavailable right now.");
-        return;
-      }
-      const receipt: { reference?: unknown } | null = await response.json().catch(() => null);
-      if (typeof receipt?.reference === "string") setReference(receipt.reference);
-      setSubmitted(true);
-    } catch {
-      setSubmitError("We could not send your enquiry just now. Please try again.");
-    } finally {
-      setSubmitting(false);
-    }
+    const subject = `Project enquiry from ${parsed.data.name}`;
+    const body = [
+      `Name: ${parsed.data.name}`,
+      `Business: ${parsed.data.company || "Not provided"}`,
+      `Email: ${parsed.data.email}`,
+      `Phone: ${parsed.data.phone || "Not provided"}`,
+      `Project type: ${parsed.data.projectType}`,
+      `Goals: ${parsed.data.goals}`,
+      `Features: ${parsed.data.features.join(", ")}`,
+      `Feature details: ${parsed.data.featureDetails || "Not provided"}`,
+      `Budget: ${parsed.data.budget}`,
+      `Timescale: ${parsed.data.timescale}`,
+    ].join("\\n\\n");
+    setSubmitted(true);
+    window.location.href = `mailto:${siteConfig.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   };
 
   if (submitted) {
@@ -173,7 +164,7 @@ export function EnquiryForm() {
         <p className="mt-5 max-w-2xl text-base leading-8 text-violet-100/65">
           Your enquiry has been submitted for review. Keep a copy of any supporting material you may want to share during the first conversation.
         </p>
-        {reference && <p className="mt-3 text-sm text-violet-100">Enquiry reference <strong className="font-mono">{reference}</strong></p>}
+        <p className="mt-3 text-sm text-violet-100/70">Your email app should now be open with the project details ready to send.</p>
         <Link href="/" className="mt-8 inline-flex min-h-12 items-center rounded-full border border-white/15 px-6 text-sm font-semibold text-white transition hover:border-violet-300/50 hover:bg-violet-400/10">
           Return home
         </Link>
@@ -288,13 +279,12 @@ export function EnquiryForm() {
           {submitError && <>{submitError} You can also <a className="underline underline-offset-2" href={`mailto:${siteConfig.email}`}>email us about your project</a>.</>}
         </div>
         <div className="mt-4 flex items-center justify-between gap-4 border-t border-white/10 pt-6">
-          <button type="button" onClick={back} disabled={step === 0 || submitting} className="min-h-11 rounded-full px-3 text-sm font-semibold text-violet-100/60 transition hover:text-white disabled:pointer-events-none disabled:opacity-0">Back</button>
+          <button type="button" onClick={back} disabled={step === 0} className="min-h-11 rounded-full px-3 text-sm font-semibold text-violet-100/60 transition hover:text-white disabled:pointer-events-none disabled:opacity-0">Back</button>
           {step < steps.length - 1 ? (
             <button type="button" onClick={next} className="min-h-12 rounded-full bg-violet-500 px-6 text-sm font-semibold text-white shadow-[0_12px_45px_rgba(113,56,232,0.35)] transition hover:bg-violet-400">Next</button>
           ) : (
-            <button type="submit" disabled={submitting} className="inline-flex min-h-12 min-w-40 items-center justify-center gap-2 rounded-full bg-violet-500 px-6 text-sm font-semibold text-white shadow-[0_12px_45px_rgba(113,56,232,0.35)] transition hover:bg-violet-400 disabled:cursor-wait disabled:opacity-70">
-              {submitting && <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />}
-              {submitting ? "Sending…" : "Send enquiry"}
+            <button type="submit" className="inline-flex min-h-12 min-w-40 items-center justify-center gap-2 rounded-full bg-violet-500 px-6 text-sm font-semibold text-white shadow-[0_12px_45px_rgba(113,56,232,0.35)] transition hover:bg-violet-400">
+              Open email draft
             </button>
           )}
         </div>
