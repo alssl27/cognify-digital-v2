@@ -1,0 +1,26 @@
+Cognify Digital - website upload.zip
+Cognify Digital - multi-page website.zip
+cognify-digital-site.tar.gz
+assets/portfolio-*.png
+.site-publish/
+*.site-archive.zip
+
+# Next.js and dependencies
+node_modules/
+.next/
+out/
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+
+# Local environment and platform state
+.env
+.env.*
+!.env.example
+.vercel/
+
+# Logs and editor files
+*.log
+.DS_Store
+Thumbs.db
